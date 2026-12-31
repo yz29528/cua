@@ -1,6 +1,6 @@
 # Cua Driver Remote MCP Gateway (`cua-mcp-gateway`)
 
-Optional local **OAuth 2.0 + Streamable HTTP (`/mcp`)** gateway bridging standalone Windows `cua-driver` to remote cloud MCP hosts such as **Gemini App / Gemini Web Custom Connectors** via **Cloudflare Tunnel (`cloudflared`)**.
+Optional local **OAuth 2.0 + Streamable HTTP (`/mcp`)** gateway bridging standalone `cua-driver` (Windows, macOS, Linux) to remote cloud MCP hosts such as **Gemini App / Gemini Web Custom Connectors** via **Cloudflare Tunnel (`cloudflared`)**.
 
 Aligned with [RFC #3197](https://github.com/trycua/cua/issues/3197), this gateway keeps OAuth, public HTTPS edge policy, approval hooks, and payload compression **outside** the `cua-driver` core binary while binding `cua-driver` to an immutable `--permission-mode bounded` capability manifest.
 
@@ -16,67 +16,81 @@ Cloudflare Tunnel (cloudflared)
 cua-mcp-gateway (Uvicorn + Starlette + Official MCP Python SDK)
         │  • OAuth 2.0 discovery (RFC 9728 / RFC 8414) + token validation & header stripping
         │  • Mode allowlist: browser-only (default) | browser-readonly | full-desktop
-        │  • Local Windows approval dialog for passwords, payments, shell cmds, sensitive paths
+        │  • Local approval dialog for passwords, payments, shell cmds, sensitive paths
         │  • Automatic screenshot downscaling (<= 1280px, JPEG/WebP) + 55s atomic timeout
         │  • Redacted JSONL audit log + one-click kill switch
         │  Local stdio (bounded capability manifest v3 + isolated browser default)
         ▼
-cua-driver (native Windows PowerShell / UIA)
+cua-driver (native Windows / macOS / Linux host)
 ```
 
-## Quick Start (Windows 11 Native PowerShell)
+## One-Sentence Setup via Coding Agents (Antigravity, Codex, Claude Code)
 
-> Run all commands in **native Windows PowerShell** (not WSL) so `cua-driver` has native UIA & window access.
+This repository includes the cross-platform skill [`skills/cua-remote-mcp-gateway/SKILL.md`](../../skills/cua-remote-mcp-gateway/SKILL.md). Once your coding agent has access to the repo (or the skill is copied/linked into your agent's skills directory), simply tell it:
 
-### 1. Install dependencies & generate local OAuth secrets
+> *"Start my Cua remote MCP gateway and give me the Gemini App Custom Connector config."*
+
+The agent automatically checks prerequisites, initializes `.env` secrets, starts the `127.0.0.1` gateway + Cloudflare Tunnel, verifies `401`/OAuth discovery over the live HTTPS URL, and returns a copy-ready Gemini App configuration card. Say *"Stop / emergency-kill my Cua remote MCP gateway"* to revoke all tokens and shut down immediately.
+
+---
+
+## Manual Quick Start
+
+### Windows 11 (Native PowerShell — do not use WSL)
 
 ```powershell
 cd libs\cua-mcp-gateway
 uv sync --extra dev
 .\scripts\Init-Secrets.ps1
-```
-
-This creates `.env` (already in `.gitignore`) with random `GATEWAY_OAUTH_CLIENT_ID`, `GATEWAY_OAUTH_CLIENT_SECRET`, and `GATEWAY_ADMIN_TOKEN`.
-
-### 2. Run local self-check (recommended before exposing a tunnel)
-
-```powershell
 .\scripts\Self-Test.ps1
-```
 
-### 3. Start Mode A: Quick Test Mode (Cloudflare Quick Tunnel)
-
-```powershell
+# Mode A: Quick Test Mode (temporary https://*.trycloudflare.com/mcp URL)
 .\scripts\Start-QuickTunnel.ps1
-```
 
-To temporarily switch modes:
-
-```powershell
-# Default safe mode (isolated browser only)
-.\scripts\Start-QuickTunnel.ps1 -Mode browser-only
-
-# Read-only browser observation
+# Optional mode overrides:
 .\scripts\Start-QuickTunnel.ps1 -Mode browser-readonly
-
-# Full desktop mode (still protected by local approval dialogs & bounded manifest)
 .\scripts\Start-QuickTunnel.ps1 -Mode full-desktop
+
+# Emergency Kill Switch:
+.\scripts\Stop-Gateway.ps1
 ```
 
-The script prints your temporary `https://<random>.trycloudflare.com/mcp` URL and credentials for Gemini App. Press `Ctrl+C` to stop and revoke all sessions.
+### macOS & Linux (Bash)
 
-### 4. Start Mode B: Fixed Custom Domain (Cloudflare Named Tunnel)
+> On **macOS**, run `cua-driver permissions grant` once first to grant Accessibility & Screen Recording permissions.
+> On **Linux**, if `python3-tk` is not installed, pass `--approval-mode console` so sensitive actions prompt in the terminal.
+
+```bash
+cd libs/cua-mcp-gateway
+uv sync --extra dev
+bash ./scripts/init-secrets.sh
+bash ./scripts/self-test.sh
+
+# Mode A: Quick Test Mode (temporary https://*.trycloudflare.com/mcp URL)
+bash ./scripts/start-quick-tunnel.sh
+
+# Optional mode overrides:
+bash ./scripts/start-quick-tunnel.sh --mode browser-readonly
+bash ./scripts/start-quick-tunnel.sh --mode full-desktop
+
+# Emergency Kill Switch:
+bash ./scripts/stop-gateway.sh
+```
+
+---
+
+## Mode B: Fixed Custom Domain (Cloudflare Named Tunnel)
 
 1. Authenticate & create a Named Tunnel once:
-   ```powershell
+   ```bash
    cloudflared tunnel login
    cloudflared tunnel create cua-mcp
    cloudflared tunnel route dns cua-mcp cua-mcp.yourdomain.com
    ```
-2. Configure `%USERPROFILE%\.cloudflared\config.yml`:
+2. Configure `~/.cloudflared/config.yml` (on Windows: `%USERPROFILE%\.cloudflared\config.yml`):
    ```yaml
    tunnel: cua-mcp
-   credentials-file: C:\Users\<YOUR_USER>\.cloudflared\<TUNNEL_ID>.json
+   credentials-file: /path/to/.cloudflared/<TUNNEL_ID>.json
 
    ingress:
      - hostname: cua-mcp.yourdomain.com
@@ -84,21 +98,12 @@ The script prints your temporary `https://<random>.trycloudflare.com/mcp` URL an
      - service: http_status:404
    ```
    > **Important:** Always use `http://127.0.0.1:8765` (not `localhost`, which can resolve to `::1` and trigger HTTP 502).
-   > **Important:** Do **NOT** place a **Cloudflare Access** login page in front of `cua-mcp.yourdomain.com`! Cloudflare Access intercepts `/.well-known/*` and `/mcp` with a Cloudflare login redirect, breaking Gemini's OAuth discovery and token exchange. Authentication is enforced by the gateway's OAuth 2.0 layer.
-3. Set `GATEWAY_PUBLIC_BASE_URL=https://cua-mcp.yourdomain.com` in `.env` and start:
-   ```powershell
-   .\scripts\Start-NamedTunnel.ps1 -TunnelName cua-mcp
-   ```
+   > **Important:** Do **NOT** place a **Cloudflare Access** login page in front of `cua-mcp.yourdomain.com`! Cloudflare Access intercepts `/.well-known/*` and `/mcp` with a login redirect, breaking Gemini's OAuth discovery and token exchange. Authentication is enforced by the gateway's OAuth 2.0 layer.
+3. Start with your fixed domain:
+   - Windows: `.\scripts\Start-NamedTunnel.ps1 -TunnelName cua-mcp -PublicUrl https://cua-mcp.yourdomain.com`
+   - macOS/Linux: `bash ./scripts/start-named-tunnel.sh --tunnel cua-mcp --public-url https://cua-mcp.yourdomain.com`
 
-## Emergency Kill Switch
-
-At any time, run:
-
-```powershell
-.\scripts\Stop-Gateway.ps1
-```
-
-This calls the local-only `/admin/kill` endpoint (refuses any Cloudflare-proxied request), revokes all OAuth tokens, executes `cua-driver revoke --all`, and terminates both the gateway and `cloudflared`.
+---
 
 ## Gemini App Custom Connector Checklist
 

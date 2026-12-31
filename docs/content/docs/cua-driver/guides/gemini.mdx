@@ -1,6 +1,6 @@
 ---
 title: Computer use with Gemini
-description: Use Gemini with Cua Driver through Antigravity, or from your own agent loop on the Gemini API.
+description: Use Gemini with Cua Driver through Antigravity, Gemini App / Web Custom Connectors (remote OAuth gateway), or your own agent loop on the Gemini API.
 ---
 
 You can add Cua Driver to Antigravity without writing code or call the Gemini
@@ -248,3 +248,70 @@ Tips for long tasks:
 
 For Google's built-in computer use tool, see the
 [computer use reference](https://aistudio.google.com/docs/computer-use).
+
+## With Gemini App / Gemini Web (Custom Connectors)
+
+Cloud MCP hosts like **Gemini App** and **Gemini Web** require a publicly
+reachable `https://.../mcp` Streamable HTTP endpoint protected by **OAuth 2.0**
+rather than local stdio. In line with
+[RFC #3197](https://github.com/trycua/cua/issues/3197), you can run the optional
+[`libs/cua-mcp-gateway`](https://github.com/trycua/cua/tree/main/libs/cua-mcp-gateway)
+package locally on Windows, macOS, or Linux behind a **Cloudflare Tunnel**
+(`cloudflared`) without adding OAuth state to the `cua-driver` binary.
+
+### One-sentence setup with Codex, Antigravity, or Claude Code
+
+Install or reference the repository skill
+`skills/cua-remote-mcp-gateway/SKILL.md` in your coding agent, then ask:
+
+```text output
+Start my Cua remote MCP gateway and give me the Gemini App Custom Connector config.
+```
+
+The agent checks `cua-driver`, `cloudflared`, and `uv`, initializes local `.env`
+secrets, launches the gateway strictly on `127.0.0.1` in bounded `browser-only`
+mode, opens the tunnel, verifies OAuth discovery and `401` enforcement, and
+prints the live `https://.../mcp` URL plus Client ID and Client Secret ready to
+paste into Gemini. To shut everything down and revoke all tokens, ask the agent
+to stop or emergency-kill the remote MCP gateway.
+
+### Manual setup
+
+**Windows 11 (native PowerShell, not WSL):**
+
+```powershell skip="third-party-cli"
+cd libs\cua-mcp-gateway
+uv sync --extra dev
+.\scripts\Init-Secrets.ps1
+.\scripts\Self-Test.ps1
+.\scripts\Start-QuickTunnel.ps1
+```
+
+**macOS and Linux:**
+
+```bash skip="third-party-cli"
+cd libs/cua-mcp-gateway
+uv sync --extra dev
+bash ./scripts/init-secrets.sh
+bash ./scripts/self-test.sh
+bash ./scripts/start-quick-tunnel.sh
+```
+
+Then add a Custom Connector in **Gemini App / Gemini Web** using the printed
+values:
+
+| Field | Value |
+| --- | --- |
+| **MCP Server URL** | `https://<your-tunnel-domain>/mcp` |
+| **Authentication** | OAuth 2.0 |
+| **Client ID** | `GATEWAY_OAUTH_CLIENT_ID` from `.env` |
+| **Client Secret** | `GATEWAY_OAUTH_CLIENT_SECRET` from `.env` |
+| **Authorization URL** *(if asked)* | `https://<your-tunnel-domain>/oauth/authorize` |
+| **Token URL** *(if asked)* | `https://<your-tunnel-domain>/oauth/token` |
+
+For a fixed custom domain with Cloudflare Named Tunnel, point your tunnel
+ingress at `http://127.0.0.1:8765` (never `localhost`, which can resolve to
+`::1` and return HTTP 502) and keep **Cloudflare Access** disabled on that
+hostname so OAuth discovery (`/.well-known/*`) and token exchange are not
+blocked by an extra login page. Run `Stop-Gateway.ps1` (Windows) or
+`stop-gateway.sh` (macOS/Linux) at any time as an emergency kill switch.
