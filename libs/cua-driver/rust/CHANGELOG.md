@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.92.0](https://github.com/trycua/cua/compare/cua-driver-rs-v0.91.0...cua-driver-rs-v0.92.0) (2026-12-31)
+
+
+### Features
+
+* **cua-driver:** add an opt-in include_menu_bar to CaptureFilter ([#11564](https://github.com/trycua/cua/issues/11564)) ([6d91142](https://github.com/trycua/cua/commit/6d911425c55b94d2d84f23450159f5990682ea94))
+
+
+### Bug Fixes
+
+* **cua-driver:** release the perception install lock explicitly ([#11575](https://github.com/trycua/cua/issues/11575)) ([498e2b8](https://github.com/trycua/cua/commit/498e2b80c3fa1da70fb4e4b245f5c736f838ba31))
+
+
+### Performance Improvements
+
+* **cua-driver:** add macOS launch_app fast path and drop redundant app scans ([#10666](https://github.com/trycua/cua/issues/10666)) ([415e409](https://github.com/trycua/cua/commit/415e4097a9d5234f0ded03dca757cc8191f8f074)), closes [#10383](https://github.com/trycua/cua/issues/10383)
+* **cua-driver:** copy Python SDK payloads to Rust in bulk ([#11570](https://github.com/trycua/cua/issues/11570)) ([70b01d2](https://github.com/trycua/cua/commit/70b01d273459ad3d16ea902dd462fae6fb06be03))
+* **cua-driver:** diff large window trees in a certified LCS band ([#11571](https://github.com/trycua/cua/issues/11571)) ([bb206db](https://github.com/trycua/cua/commit/bb206dbad1eb59886eccfb474ce63f9c0e75e22a))
+* **cua-driver:** parse macOS window lists 2.5x faster ([#11577](https://github.com/trycua/cua/issues/11577)) ([79e81c2](https://github.com/trycua/cua/commit/79e81c275d080ef3de328969f05b20c493dde58c))
+* **cua-driver:** render each daemon tool reply once instead of three times ([#11574](https://github.com/trycua/cua/issues/11574)) ([e49af6f](https://github.com/trycua/cua/commit/e49af6f04cc910b9397c3b4cc4425832e9a04808))
+* **cua-driver:** resize and unpremultiply captured windows faster ([#11565](https://github.com/trycua/cua/issues/11565)) ([5249875](https://github.com/trycua/cua/commit/5249875d5a7a52b8fa2aa4801497694782eb0c97))
+
 ## [0.91.0](https://github.com/trycua/cua/compare/cua-driver-rs-v0.90.0...cua-driver-rs-v0.91.0) (2026-12-31)
 
 
