@@ -1,0 +1,48 @@
+# Cua Driver capability manifest v3 — Remote Full-Desktop Mode (Opt-in)
+# Grants bounded desktop observation & input + isolated browser; still denies
+# system config mutation and unapproved existing browser profiles.
+version: 3
+expires_after: 4h
+idle_timeout: 20m
+
+allow:
+  tools:
+    - start_session
+    - end_session
+    - get_session
+    - list_sessions
+    - check_permissions
+    - health_report
+    - get_config
+    - list_apps
+    - list_windows
+    - get_window_state
+    - get_desktop_state
+    - bring_to_front
+    - set_window_frame
+    - click
+    - hover
+    - drag
+    - scroll
+    - type_text
+    - press_key
+    - set_value
+    - invoke_menu
+    - run_steps
+    - launch_app
+    - kill_app
+    - clipboard_read
+    - clipboard_write
+    - browser_prepare
+    - get_browser_state
+    - browser_cdp
+
+resources:
+  browser:
+    profiles:
+      - kind: isolated
+  clipboard:
+    system_clipboard:
+      content_kind: [types, text]
+  desktop:
+    display: true

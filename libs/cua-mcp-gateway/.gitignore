@@ -1,0 +1,18 @@
+# Local secrets & runtime state — NEVER commit
+.env
+.env.*
+!.env.example
+.runtime/
+logs/
+*.jsonl
+*.log
+*.pid
+
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+dist/
+build/
+*.egg-info/

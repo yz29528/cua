@@ -1,0 +1,26 @@
+# Cua Driver capability manifest v3 — Remote Browser Read-Only Mode
+# Allows inspecting browser state and listing windows without CDP mutation or desktop control.
+version: 3
+expires_after: 8h
+idle_timeout: 30m
+
+allow:
+  tools:
+    - start_session
+    - end_session
+    - get_session
+    - list_sessions
+    - check_permissions
+    - health_report
+    - get_config
+    - list_apps
+    - list_windows
+    - get_browser_state
+
+resources:
+  browser:
+    profiles:
+      - kind: isolated
+  # Required by cua-driver 0.87 for window/browser enumeration; all desktop capture/input tools remain DENIED.
+  desktop:
+    display: true

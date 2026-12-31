@@ -1,0 +1,29 @@
+# Cua Driver capability manifest v3 — Remote Browser-Only (Opt-in Existing Logged-In Profile)
+# Only used when GATEWAY_ALLOW_EXISTING_BROWSER_PROFILE=true is explicitly enabled.
+version: 3
+expires_after: 4h
+idle_timeout: 20m
+
+allow:
+  tools:
+    - start_session
+    - end_session
+    - get_session
+    - list_sessions
+    - check_permissions
+    - health_report
+    - get_config
+    - list_apps
+    - list_windows
+    - browser_prepare
+    - get_browser_state
+    - browser_cdp
+
+resources:
+  browser:
+    profiles:
+      - kind: isolated
+      - kind: existing_profile
+  # Required by cua-driver 0.87 for window/browser enumeration; all desktop capture/input tools remain DENIED.
+  desktop:
+    display: true
