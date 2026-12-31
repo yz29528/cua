@@ -403,3 +403,24 @@ def test_desktop_ui_control_server_security_and_settings(tmp_path: Path):
         assert r_rot.status_code == 200
         assert r_rot.json()["client_id"] != old_cid
 
+
+def test_windowed_none_stdio_does_not_crash_uvicorn_or_audit(tmp_path: Path, monkeypatch):
+    import sys
+    import uvicorn
+    from cua_mcp_gateway.audit import AuditLogger
+    from cua_mcp_gateway.desktop_app import create_ui_server_app
+    from cua_mcp_gateway.desktop_controller import DesktopGatewayController
+
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+
+    audit = AuditLogger(tmp_path / "windowed-audit.jsonl")
+    audit.log_event("windowed_test", decision="ok")
+    assert (tmp_path / "windowed-audit.jsonl").exists()
+
+    controller = DesktopGatewayController(env_path=tmp_path / ".env")
+    ui_app = create_ui_server_app(controller, "tok")
+    cfg = uvicorn.Config(ui_app, host="127.0.0.1", port=18765, log_level="error", log_config=None)
+    cfg.load()
+
+

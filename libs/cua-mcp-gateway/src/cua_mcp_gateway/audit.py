@@ -132,5 +132,9 @@ class AuditLogger:
             parts.append(f"ms={round(duration_ms, 1)}")
         if reason:
             parts.append(f"reason={record['reason']}")
-        print(" ".join(parts), file=sys.stderr, flush=True)
+        if sys.stderr is not None:
+            try:
+                print(" ".join(parts), file=sys.stderr, flush=True)
+            except Exception:
+                pass
         return record

@@ -167,7 +167,12 @@ class CuaDriverStdioBridge:
 
         stack = AsyncExitStack()
         try:
-            read_stream, write_stream = await stack.enter_async_context(stdio_client(params))
+            errlog_path = self._config.audit_log_path.parent / "cua-driver-stderr.log"
+            errlog_path.parent.mkdir(parents=True, exist_ok=True)
+            errlog_fh = stack.enter_context(errlog_path.open("a", encoding="utf-8"))
+            read_stream, write_stream = await stack.enter_async_context(
+                stdio_client(params, errlog=errlog_fh)
+            )
             session = await stack.enter_async_context(ClientSession(read_stream, write_stream))
             init_res = await asyncio.wait_for(session.initialize(), timeout=20.0)
             self._stack = stack

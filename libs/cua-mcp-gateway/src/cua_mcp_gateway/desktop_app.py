@@ -156,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
     ui_port = _find_free_loopback_port()
     ui_app = create_ui_server_app(controller, ui_token)
 
-    uv_cfg = uvicorn.Config(ui_app, host="127.0.0.1", port=ui_port, log_level="error")
+    uv_cfg = uvicorn.Config(ui_app, host="127.0.0.1", port=ui_port, log_level="error", log_config=None)
     ui_server = uvicorn.Server(uv_cfg)
 
     ui_thread = threading.Thread(target=lambda: asyncio.run(ui_server.serve()), name="ui-server", daemon=True)
@@ -222,11 +222,13 @@ def main(argv: list[str] | None = None) -> int:
             opened_webview = True
             webview.start()
         except Exception as exc:
-            print(f"[cua-mcp-gateway-ui] Native WebView unavailable ({exc}); falling back to browser.", file=sys.stderr)
+            if sys.stderr is not None:
+                print(f"[cua-mcp-gateway-ui] Native WebView unavailable ({exc}); falling back to browser.", file=sys.stderr)
 
     if not opened_webview:
-        print(f"[cua-mcp-gateway-ui] Opening local dashboard: {ui_url}", file=sys.stderr)
-        print("Press Ctrl+C to stop gateway & tunnel.", file=sys.stderr, flush=True)
+        if sys.stderr is not None:
+            print(f"[cua-mcp-gateway-ui] Opening local dashboard: {ui_url}", file=sys.stderr)
+            print("Press Ctrl+C to stop gateway & tunnel.", file=sys.stderr, flush=True)
         webbrowser.open(ui_url)
         try:
             while ui_thread.is_alive():

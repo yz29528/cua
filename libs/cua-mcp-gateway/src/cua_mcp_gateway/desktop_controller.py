@@ -184,6 +184,7 @@ class DesktopGatewayController:
             host=cfg.host,
             port=cfg.port,
             log_level="warning",
+            log_config=None,
             proxy_headers=True,
             forwarded_allow_ips="127.0.0.1",
         )

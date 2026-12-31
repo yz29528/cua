@@ -34,6 +34,8 @@ try {
         --hidden-import "mcp.types" `
         --exclude-module "mcp.cli" `
         --collect-all "webview" `
+        --collect-all "pythonnet" `
+        --collect-all "clr_loader" `
         --hidden-import "cua_mcp_gateway" `
         --hidden-import "cua_mcp_gateway.desktop_app" `
         --hidden-import "cua_mcp_gateway.desktop_controller" `
