@@ -71,7 +71,7 @@ def generate_env_content(
         f"GATEWAY_TUNNEL_NAME={tunnel_name}\n"
         f"GATEWAY_OAUTH_CLIENT_ID={cid}\n"
         f"GATEWAY_OAUTH_CLIENT_SECRET={csec}\n"
-        "GATEWAY_ALLOWED_REDIRECT_URIS=https://gemini.google.com/*,https://*.google.com/*,https://claude.ai/*,http://127.0.0.1:*/*\n"
+        "GATEWAY_ALLOWED_REDIRECT_URIS=https://oauth-redirect.googleusercontent.com/*,https://gemini.google.com/*,https://*.google.com/*,https://claude.ai/*,http://127.0.0.1:*/*\n"
         "GATEWAY_REQUIRE_PKCE=false\n"
         "GATEWAY_ALLOW_DCR=false\n"
         "GATEWAY_ACCESS_TOKEN_TTL_SECONDS=3600\n"
@@ -228,6 +228,7 @@ class GatewayConfig:
     oauth_client_secret: str = ""
     allowed_redirect_uris: list[str] = field(
         default_factory=lambda: [
+            "https://oauth-redirect.googleusercontent.com/*",
             "https://gemini.google.com/*",
             "https://*.google.com/*",
             "https://claude.ai/*",
@@ -340,6 +341,7 @@ class GatewayConfig:
             allowed_redirect_uris=_parse_csv(
                 os.environ.get("GATEWAY_ALLOWED_REDIRECT_URIS"),
                 [
+                    "https://oauth-redirect.googleusercontent.com/*",
                     "https://gemini.google.com/*",
                     "https://*.google.com/*",
                     "https://claude.ai/*",

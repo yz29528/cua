@@ -185,6 +185,11 @@ class OAuthServer:
 
     async def protected_resource_metadata(self, request: Request) -> JSONResponse:
         base = compute_public_base_url(request, self._config)
+        self._audit.log_event(
+            "oauth_discovery_prm",
+            decision="ok",
+            extra={"path": request.url.path, "base": base},
+        )
         return JSONResponse(
             {
                 "resource": f"{base}/mcp",
@@ -198,6 +203,11 @@ class OAuthServer:
 
     async def authorization_server_metadata(self, request: Request) -> JSONResponse:
         base = compute_public_base_url(request, self._config)
+        self._audit.log_event(
+            "oauth_discovery_as",
+            decision="ok",
+            extra={"path": request.url.path, "base": base},
+        )
         doc: dict[str, object] = {
             "issuer": base,
             "authorization_endpoint": f"{base}/oauth/authorize",
@@ -217,6 +227,7 @@ class OAuthServer:
 
     async def register_client(self, request: Request) -> JSONResponse:
         if not self._config.allow_dcr:
+            self._audit.log_event("oauth_dcr_rejected", decision="disabled")
             return JSONResponse(
                 {"error": "access_denied", "error_description": "Dynamic client registration is disabled on this gateway."},
                 status_code=403,
@@ -287,8 +298,15 @@ class OAuthServer:
 
         client = self._clients.get(client_id)
         if client is None:
+            self._audit.log_event("oauth_authorize_rejected", client_id=client_id or "missing", decision="unknown_client")
             return JSONResponse({"error": "unauthorized_client", "error_description": "Unknown client_id"}, status_code=400)
         if not is_redirect_uri_allowed(redirect_uri, client.redirect_uris):
+            self._audit.log_event(
+                "oauth_authorize_rejected",
+                client_id=client_id,
+                decision="redirect_not_allowlisted",
+                extra={"redirect_uri": redirect_uri},
+            )
             return JSONResponse(
                 {"error": "invalid_request", "error_description": "redirect_uri is not in the gateway allowlist"},
                 status_code=400,

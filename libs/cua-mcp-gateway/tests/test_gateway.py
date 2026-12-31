@@ -133,7 +133,13 @@ def test_loopback_host_enforcement():
 
 
 def test_redirect_uri_allowlist():
-    patterns = ["https://gemini.google.com/*", "https://*.google.com/*", "http://127.0.0.1:*/*"]
+    patterns = [
+        "https://oauth-redirect.googleusercontent.com/*",
+        "https://gemini.google.com/*",
+        "https://*.google.com/*",
+        "http://127.0.0.1:*/*",
+    ]
+    assert is_redirect_uri_allowed("https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-abc", patterns)
     assert is_redirect_uri_allowed("https://gemini.google.com/oauth/cb", patterns)
     assert is_redirect_uri_allowed("https://connectors.google.com/cb", patterns)
     assert is_redirect_uri_allowed("http://127.0.0.1:9999/cb", patterns)

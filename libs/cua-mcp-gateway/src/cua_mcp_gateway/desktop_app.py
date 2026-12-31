@@ -199,12 +199,12 @@ def main(argv: list[str] | None = None) -> int:
 
             class _BridgeApi:
                 def __init__(self) -> None:
-                    self.window = None
+                    self._window = None
 
                 def resize_window(self, width: int, height: int) -> None:
-                    if self.window is not None:
+                    if self._window is not None:
                         try:
-                            self.window.resize(int(width), int(height))
+                            self._window.resize(int(width), int(height))
                         except Exception:
                             pass
 
@@ -218,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
                 resizable=True,
                 js_api=js_api,
             )
-            js_api.window = win
+            js_api._window = win
             opened_webview = True
             webview.start()
         except Exception as exc:

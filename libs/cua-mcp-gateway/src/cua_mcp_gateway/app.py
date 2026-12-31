@@ -346,9 +346,17 @@ def create_gateway_app(
             self.state = inner.state
 
         async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-            if scope["type"] == "http" and scope.get("path") in {"/mcp", "/mcp/"}:
-                await self._mcp_handler(scope, receive, send)
-                return
+            if scope["type"] == "http":
+                path = scope.get("path", "")
+                if path in {"/mcp", "/mcp/"}:
+                    await self._mcp_handler(scope, receive, send)
+                    return
+                if path not in {"/health"}:
+                    audit.log_event(
+                        "http_edge_request",
+                        decision="routed",
+                        extra={"method": scope.get("method", ""), "path": path},
+                    )
             await self._inner(scope, receive, send)
 
     return GatewayASGIApp(starlette_app, mcp_asgi)  # type: ignore[return-value]
