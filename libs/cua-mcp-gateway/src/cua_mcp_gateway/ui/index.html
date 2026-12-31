@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cua MCP Gateway</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #526071;
+      --primary: #3b66f5;
+      --primary-hover: #2952dc;
+      --link: #2563eb;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --gray: #9ca3af;
+      --gray-soft: #f3f4f6;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .card {
+      padding: 18px 22px 20px;
+      width: 100%;
+    }
+
+    /* Top bar matching clean floating relay card */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .dot-ring {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--gray-soft);
+      transition: background 0.2s;
+    }
+    .dot-ring .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--gray);
+      transition: background 0.2s;
+    }
+    .dot-ring.connected { background: var(--green-soft); }
+    .dot-ring.connected .dot { background: var(--green); }
+    .dot-ring.starting { background: var(--amber-soft); }
+    .dot-ring.starting .dot { background: var(--amber); animation: pulse 1.2s infinite; }
+    .dot-ring.error { background: var(--red-soft); }
+    .dot-ring.error .dot { background: var(--red); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .nav-links {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 13px;
+    }
+    .nav-link {
+      background: none;
+      border: none;
+      padding: 2px 4px;
+      color: var(--link);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .nav-link:hover { text-decoration: underline; }
+    .nav-link.active { font-weight: 700; text-decoration: underline; }
+
+    /* Main status area */
+    .headline {
+      margin: 0 0 6px 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .url-line {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 18px;
+      word-break: break-all;
+      user-select: text;
+      min-height: 20px;
+    }
+    .url-line.error-text {
+      color: var(--red);
+      font-size: 13px;
+    }
+
+    /* Action buttons */
+    .actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.05s;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-primary:active:not(:disabled) { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-secondary:hover { background: #eef2f7; }
+
+    .btn-danger {
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-danger:hover { background: #fecaca; }
+
+    /* Expandable drawer panels */
+    .panel {
+      display: none;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .panel.open { display: block; }
+
+    .panel h3 {
+      margin: 0 0 10px 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    select, input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 13px;
+      color: var(--text);
+      background: #ffffff;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text);
+      margin: 10px 0;
+      cursor: pointer;
+    }
+    .check-row input { margin-top: 2px; }
+
+    .cred-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .cred-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .cred-row:last-child { margin-bottom: 0; }
+    .cred-val {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      user-select: text;
+      flex: 1;
+    }
+    .mini-btn {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .mini-btn:hover { background: #eef2f7; }
+
+    .hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-top: 4px;
+    }
+    .warn {
+      font-size: 11.5px;
+      color: #92400e;
+      background: var(--amber-soft);
+      border-radius: 6px;
+      padding: 7px 9px;
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+
+    .panel-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="topbar">
+      <div class="status-chip">
+        <span id="dotRing" class="dot-ring"><span class="dot"></span></span>
+        <span id="modeLabel">Quick Tunnel · Browser-Only</span>
+      </div>
+      <div class="nav-links">
+        <button id="btnPerms" class="nav-link" onclick="togglePanel('permissions')">Permissions</button>
+        <button id="btnSettings" class="nav-link" onclick="togglePanel('settings')">Settings</button>
+      </div>
+    </div>
+
+    <h1 id="headline" class="headline">Connecting…</h1>
+    <div id="urlLine" class="url-line">Starting local cua-driver and Cloudflare Tunnel…</div>
+
+    <div class="actions">
+      <button id="btnCopyUrl" class="btn-primary" onclick="copyMcpUrl()" disabled>Copy MCP URL</button>
+      <button id="btnCopyOAuth" class="btn-secondary" onclick="copyOAuthPair()">Copy OAuth</button>
+      <button id="btnToggleConn" class="btn-secondary" onclick="toggleConnection()">Disconnect</button>
+    </div>
+
+    <!-- Permissions Panel -->
+    <div id="panel-permissions" class="panel">
+      <h3>Permissions &amp; Safety Guardrails</h3>
+      <div class="field">
+        <label for="selMode">Capability Mode (bounded manifest)</label>
+        <select id="selMode">
+          <option value="browser-only">Browser-Only (Safe Default — hides desktop tools)</option>
+          <option value="browser-readonly">Browser Read-Only (observe only, blocks navigation/JS)</option>
+          <option value="full-desktop">Full Desktop (desktop + isolated browser)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="selApproval">Sensitive Action Approval (passwords, payments, shell, sensitive files)</label>
+        <select id="selApproval">
+          <option value="gui">Ask on this computer (Native popup dialog)</option>
+          <option value="deny">Auto-deny all sensitive actions</option>
+          <option value="console">Ask in terminal console</option>
+        </select>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="chkExistingProfile" />
+        <span>Allow attaching to existing logged-in browser profile (off by default for isolation)</span>
+      </label>
+
+      <div class="panel-footer">
+        <span id="permStatus" class="hint"></span>
+        <button class="btn-primary" style="padding: 8px 18px; font-size: 13px;" onclick="savePermissions()">Apply &amp; Restart</button>
+      </div>
+    </div>
+
+    <!-- Settings Panel -->
+    <div id="panel-settings" class="panel">
+      <h3>Gemini Custom Connector (OAuth 2.0)</h3>
+      <div class="cred-box">
+        <div class="cred-row">
+          <span class="hint" style="margin:0; width:82px;">Client ID</span>
+          <span id="valClientId" class="cred-val">—</span>
+          <button class="mini-btn" onclick="copyText(state.client_id, this)">Copy</button>
+        </div>
+        <div class="cred-row">
+          <span class="hint" style="margin:0; width:82px;">Client Secret</span>
+          <span id="valClientSecret" class="cred-val">••••••••••••••••</span>
+          <button id="btnReveal" class="mini-btn" onclick="toggleRevealSecret()">Show</button>
+          <button class="mini-btn" onclick="copyText(state.client_secret, this)">Copy</button>
+        </div>
+      </div>
+
+      <h3>Tunnel &amp; Network</h3>
+      <div class="field">
+        <label for="selTunnelMode">Tunnel Mode (local bind is strictly 127.0.0.1)</label>
+        <select id="selTunnelMode" onchange="onTunnelModeChange()">
+          <option value="quick">Cloudflare Quick Tunnel (auto trycloudflare.com URL)</option>
+          <option value="named">Cloudflare Named Tunnel (fixed custom domain)</option>
+        </select>
+      </div>
+
+      <div id="namedTunnelFields" style="display:none;">
+        <div class="field">
+          <label for="inpTunnelName">Cloudflare Tunnel Name</label>
+          <input type="text" id="inpTunnelName" placeholder="e.g. cua-mcp" />
+        </div>
+        <div class="field">
+          <label for="inpPublicUrl">Fixed Public HTTPS URL</label>
+          <input type="text" id="inpPublicUrl" placeholder="https://cua-mcp.yourdomain.com" />
+        </div>
+        <div class="warn">
+          Keep <strong>Cloudflare Access</strong> disabled on this hostname — a Cloudflare login page intercepts OAuth discovery (<code>/.well-known/*</code>) and breaks Gemini Custom Connectors.
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:10px;">
+        <label for="inpPort">Local Loopback Port (127.0.0.1)</label>
+        <input type="number" id="inpPort" min="1024" max="65535" value="8765" />
+      </div>
+
+      <div class="panel-footer">
+        <div style="display:flex; gap:8px;">
+          <button class="mini-btn" onclick="rotateSecrets()">Rotate Secrets</button>
+          <button class="btn-danger" onclick="emergencyKill()">Emergency Stop</button>
+        </div>
+        <button class="btn-primary" style="padding: 8px 18px; font-size: 13px;" onclick="saveSettings()">Save &amp; Restart</button>
+      </div>
+      <div id="settingsHint" class="hint" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN = new URLSearchParams(window.location.search).get("token") || "";
+    let state = {};
+    let openPanel = null;
+    let revealSecret = false;
+    let formHydrated = false;
+
+    async function api(path, method = "GET", body = null) {
+      const opts = {
+        method,
+        headers: { "X-UI-Token": TOKEN }
+      };
+      if (body !== null) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(path, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    function modeDisplay(mode) {
+      if (mode === "browser-readonly") return "Browser Read-Only";
+      if (mode === "full-desktop") return "Full Desktop";
+      return "Browser-Only";
+    }
+
+    function render(s) {
+      state = s;
+      const ring = document.getElementById("dotRing");
+      const headline = document.getElementById("headline");
+      const urlLine = document.getElementById("urlLine");
+      const modeLabel = document.getElementById("modeLabel");
+      const btnCopyUrl = document.getElementById("btnCopyUrl");
+      const btnToggle = document.getElementById("btnToggleConn");
+
+      const tunnelTitle = s.tunnel_mode === "named" ? "Named Tunnel" : "Quick Tunnel";
+      modeLabel.textContent = `${tunnelTitle} · ${modeDisplay(s.mode)}`;
+
+      ring.className = "dot-ring " + (s.status || "disconnected");
+      urlLine.classList.remove("error-text");
+
+      if (s.status === "connected") {
+        headline.textContent = "Connected";
+        urlLine.textContent = s.mcp_url || s.display_host || s.local_url;
+        btnCopyUrl.disabled = !s.mcp_url;
+        btnToggle.textContent = "Disconnect";
+      } else if (s.status === "starting") {
+        headline.textContent = "Connecting…";
+        urlLine.textContent = "Starting local cua-driver and Cloudflare Tunnel…";
+        btnCopyUrl.disabled = true;
+        btnToggle.textContent = "Cancel";
+      } else if (s.status === "error") {
+        headline.textContent = "Connection Error";
+        urlLine.textContent = s.error || "Failed to start gateway or tunnel.";
+        urlLine.classList.add("error-text");
+        btnCopyUrl.disabled = true;
+        btnToggle.textContent = "Reconnect";
+      } else {
+        headline.textContent = "Disconnected";
+        urlLine.textContent = "Gateway and tunnel are stopped.";
+        btnCopyUrl.disabled = true;
+        btnToggle.textContent = "Connect";
+      }
+
+      document.getElementById("valClientId").textContent = s.client_id || "—";
+      document.getElementById("valClientSecret").textContent = revealSecret
+        ? (s.client_secret || "—")
+        : "••••••••••••••••••••••••";
+      document.getElementById("settingsHint").textContent =
+        `Config: ${s.env_path || ""} · Audit log: ${s.audit_log_path || ""}`;
+
+      if (!formHydrated) {
+        document.getElementById("selMode").value = s.mode || "browser-only";
+        document.getElementById("selApproval").value = s.approval_mode || "gui";
+        document.getElementById("chkExistingProfile").checked = !!s.allow_existing_browser_profile;
+        document.getElementById("selTunnelMode").value = s.tunnel_mode || "quick";
+        document.getElementById("inpTunnelName").value = s.tunnel_name || "";
+        document.getElementById("inpPublicUrl").value = s.public_base_url || "";
+        document.getElementById("inpPort").value = s.port || 8765;
+        onTunnelModeChange();
+        formHydrated = true;
+      }
+    }
+
+    async function refresh() {
+      try {
+        const data = await api("/api/status");
+        render(data);
+      } catch (_) {}
+    }
+
+    function togglePanel(name) {
+      openPanel = openPanel === name ? null : name;
+      document.getElementById("panel-permissions").classList.toggle("open", openPanel === "permissions");
+      document.getElementById("panel-settings").classList.toggle("open", openPanel === "settings");
+      document.getElementById("btnPerms").classList.toggle("active", openPanel === "permissions");
+      document.getElementById("btnSettings").classList.toggle("active", openPanel === "settings");
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.resize_window) {
+        const h = openPanel === "settings" ? 565 : openPanel === "permissions" ? 450 : 225;
+        window.pywebview.api.resize_window(520, h);
+      }
+    }
+
+    function onTunnelModeChange() {
+      const isNamed = document.getElementById("selTunnelMode").value === "named";
+      document.getElementById("namedTunnelFields").style.display = isNamed ? "block" : "none";
+    }
+
+    function toggleRevealSecret() {
+      revealSecret = !revealSecret;
+      document.getElementById("btnReveal").textContent = revealSecret ? "Hide" : "Show";
+      render(state);
+    }
+
+    async function copyText(text, btnEl, labelAfter = null) {
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (_) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      if (btnEl) {
+        const orig = labelAfter || btnEl.textContent;
+        btnEl.textContent = "Copied!";
+        setTimeout(() => { btnEl.textContent = orig; }, 1600);
+      }
+    }
+
+    function copyMcpUrl() {
+      copyText(state.mcp_url, document.getElementById("btnCopyUrl"), "Copy MCP URL");
+    }
+
+    function copyOAuthPair() {
+      const block = [
+        `MCP Server URL: ${state.mcp_url || "(not connected yet)"}`,
+        `Client ID: ${state.client_id || ""}`,
+        `Client Secret: ${state.client_secret || ""}`
+      ].join("\n");
+      copyText(block, document.getElementById("btnCopyOAuth"), "Copy OAuth");
+    }
+
+    async function toggleConnection() {
+      if (state.status === "connected" || state.status === "starting") {
+        render(await api("/api/stop", "POST"));
+      } else {
+        render(await api("/api/start", "POST"));
+      }
+    }
+
+    async function savePermissions() {
+      const hint = document.getElementById("permStatus");
+      hint.textContent = "Applying…";
+      try {
+        const res = await api("/api/permissions", "POST", {
+          mode: document.getElementById("selMode").value,
+          approval_mode: document.getElementById("selApproval").value,
+          allow_existing_browser_profile: document.getElementById("chkExistingProfile").checked
+        });
+        render(res);
+        hint.textContent = "Applied.";
+        setTimeout(() => { hint.textContent = ""; }, 2000);
+      } catch (e) {
+        hint.textContent = e.message;
+      }
+    }
+
+    async function saveSettings() {
+      const hint = document.getElementById("settingsHint");
+      try {
+        const res = await api("/api/settings", "POST", {
+          tunnel_mode: document.getElementById("selTunnelMode").value,
+          tunnel_name: document.getElementById("inpTunnelName").value,
+          public_base_url: document.getElementById("inpPublicUrl").value,
+          port: parseInt(document.getElementById("inpPort").value, 10) || 8765
+        });
+        render(res);
+        hint.textContent = "Settings saved.";
+      } catch (e) {
+        hint.textContent = "Error: " + e.message;
+      }
+    }
+
+    async function rotateSecrets() {
+      if (!confirm("Rotate OAuth Client ID and Client Secret? Existing Gemini connections will need to be updated.")) return;
+      render(await api("/api/rotate-secrets", "POST"));
+    }
+
+    async function emergencyKill() {
+      render(await api("/api/kill", "POST"));
+    }
+
+    refresh();
+    setInterval(refresh, 1500);
+  </script>
+</body>
+</html>

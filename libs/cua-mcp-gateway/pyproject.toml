@@ -18,9 +18,14 @@ dev = [
     "pytest>=8.3.0",
     "pytest-asyncio>=0.25.0",
 ]
+desktop = [
+    "pywebview>=5.3.0",
+    "pyinstaller>=6.11.0",
+]
 
 [project.scripts]
 cua-mcp-gateway = "cua_mcp_gateway.cli:main"
+cua-mcp-gateway-ui = "cua_mcp_gateway.desktop_app:main"
 
 [build-system]
 requires = ["hatchling>=1.25.0"]

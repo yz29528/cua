@@ -355,3 +355,51 @@ def test_audit_log_redacts_secrets(tmp_path: Path):
     assert cfg.oauth_client_secret not in text
     records = [json.loads(line) for line in text.strip().splitlines()]
     assert any(r.get("event") == "mcp_call_tool" and r.get("decision") == "denied_by_user" for r in records)
+
+
+def test_desktop_ui_control_server_security_and_settings(tmp_path: Path):
+    from cua_mcp_gateway.desktop_app import create_ui_server_app
+    from cua_mcp_gateway.desktop_controller import DesktopGatewayController
+
+    env_path = tmp_path / ".env"
+    controller = DesktopGatewayController(env_path=env_path)
+    assert env_path.exists()
+
+    ui_token = "local_ui_secret_token"
+    ui_app = create_ui_server_app(controller, ui_token)
+
+    with TestClient(ui_app) as client:
+        # Missing token -> 401
+        assert client.get("/api/status").status_code == 401
+        # Proxied request (e.g. Cloudflare) -> rejected even with valid token
+        assert client.get(
+            "/api/status",
+            headers={"X-UI-Token": ui_token, "X-Forwarded-For": "203.0.113.5"},
+        ).status_code == 401
+
+        # Valid loopback request returns state & serves English UI HTML
+        r_html = client.get(f"/?token={ui_token}")
+        assert r_html.status_code == 200
+        assert "Copy MCP URL" in r_html.text
+
+        r_state = client.get("/api/status", headers={"X-UI-Token": ui_token})
+        assert r_state.status_code == 200
+        st = r_state.json()
+        assert st["mode"] == "browser-only"
+        assert st["allow_existing_browser_profile"] is False
+        old_cid = st["client_id"]
+
+        # Update permissions
+        r_perm = client.post(
+            "/api/permissions",
+            headers={"X-UI-Token": ui_token},
+            json={"mode": "full-desktop", "allow_existing_browser_profile": False, "approval_mode": "deny"},
+        )
+        assert r_perm.status_code == 200
+        assert r_perm.json()["mode"] == "full-desktop"
+
+        # Rotate OAuth secrets
+        r_rot = client.post("/api/rotate-secrets", headers={"X-UI-Token": ui_token})
+        assert r_rot.status_code == 200
+        assert r_rot.json()["client_id"] != old_cid
+

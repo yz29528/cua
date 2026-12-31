@@ -24,6 +24,26 @@ cua-mcp-gateway (Uvicorn + Starlette + Official MCP Python SDK)
 cua-driver (native Windows / macOS / Linux host)
 ```
 
+## Desktop App & Standalone Executable (Windows / macOS / Linux)
+
+Prefer a minimal floating card UI instead of terminal scripts? Launch the all-English desktop app (`cua-mcp-gateway-ui`) or double-click the packaged standalone executable:
+
+- **Run from source (all OSes)**:
+  ```bash
+  cd libs/cua-mcp-gateway
+  uv sync --extra desktop
+  uv run cua-mcp-gateway-ui
+  ```
+- **Build standalone executable locally**:
+  - **Windows** (`dist\CuaMCPGateway.exe`): `.\scripts\Build-Executable.ps1`
+  - **macOS** (`dist/CuaMCPGateway.app` + `.zip`): `bash ./scripts/build-executable.sh`
+  - **Linux** (`dist/CuaMCPGateway` + `.tar.gz`): `bash ./scripts/build-executable.sh`
+- **Automated 3-platform CI builds**: Trigger [`.github/workflows/cua-mcp-gateway-build.yml`](../../.github/workflows/cua-mcp-gateway-build.yml) via **Actions → Run workflow** or push a `cua-mcp-gateway-v*` tag to produce Windows, macOS, and Linux binaries in parallel.
+
+On launch, the app automatically initializes local OAuth secrets (saved under `%LOCALAPPDATA%\CuaMCPGateway\.env` on Windows, `~/Library/Application Support/CuaMCPGateway/.env` on macOS, or `~/.config/cua-mcp-gateway/.env` on Linux when frozen), starts `cua-driver` + the `127.0.0.1` OAuth MCP gateway + Cloudflare Tunnel, and shows a compact **Connected** card with **Copy MCP URL**, **Copy OAuth**, **Permissions**, and **Settings**.
+
+---
+
 ## One-Sentence Setup via Coding Agents (Antigravity, Codex, Claude Code)
 
 This repository includes the cross-platform skill [`skills/cua-remote-mcp-gateway/SKILL.md`](../../skills/cua-remote-mcp-gateway/SKILL.md). Once your coding agent has access to the repo (or the skill is copied/linked into your agent's skills directory), simply tell it:
