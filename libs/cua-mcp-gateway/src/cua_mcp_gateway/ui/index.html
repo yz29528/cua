@@ -118,7 +118,7 @@
     .url-line {
       font-size: 14px;
       color: var(--muted);
-      margin-bottom: 18px;
+      margin-bottom: 10px;
       word-break: break-all;
       user-select: text;
       min-height: 20px;
@@ -126,6 +126,27 @@
     .url-line.error-text {
       color: var(--red);
       font-size: 13px;
+    }
+
+    .gemini-tip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #eff6ff;
+      border: 1px solid #dbeafe;
+      border-radius: 8px;
+      padding: 7px 10px;
+      margin-bottom: 14px;
+      font-size: 12px;
+      color: #1e3a8a;
+    }
+    .gemini-tip.visible { display: flex; }
+    .gemini-tip code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-weight: 700;
+      color: #1d4ed8;
+      user-select: text;
     }
 
     /* Action buttons */
@@ -303,8 +324,14 @@
     <h1 id="headline" class="headline">Connecting…</h1>
     <div id="urlLine" class="url-line">Starting local cua-driver and Cloudflare Tunnel…</div>
 
+    <div id="geminiTip" class="gemini-tip">
+      <span>In Gemini chat, type <code id="geminiMention">@Cua</code> to invoke this MCP</span>
+      <button id="btnCopyMention" class="mini-btn" onclick="copyMention()">Copy @name</button>
+    </div>
+
     <div class="actions">
       <button id="btnCopyUrl" class="btn-primary" onclick="copyMcpUrl()" disabled>Copy MCP URL</button>
+      <button id="btnOpenGemini" class="btn-secondary" onclick="openInGemini()" disabled>Open in Gemini</button>
       <button id="btnCopyOAuth" class="btn-secondary" onclick="copyOAuthPair()">Copy OAuth</button>
       <button id="btnToggleConn" class="btn-secondary" onclick="toggleConnection()">Disconnect</button>
     </div>
@@ -432,7 +459,10 @@
       const urlLine = document.getElementById("urlLine");
       const modeLabel = document.getElementById("modeLabel");
       const btnCopyUrl = document.getElementById("btnCopyUrl");
+      const btnOpenGemini = document.getElementById("btnOpenGemini");
       const btnToggle = document.getElementById("btnToggleConn");
+      const geminiTip = document.getElementById("geminiTip");
+      const geminiMention = document.getElementById("geminiMention");
 
       const tunnelTitle = s.tunnel_mode === "named" ? "Named Tunnel" : "Quick Tunnel";
       modeLabel.textContent = `${tunnelTitle} · ${modeDisplay(s.mode)}`;
@@ -444,23 +474,36 @@
         headline.textContent = "Connected";
         urlLine.textContent = s.mcp_url || s.display_host || s.local_url;
         btnCopyUrl.disabled = !s.mcp_url;
+        btnOpenGemini.disabled = !s.gemini_setup_url;
         btnToggle.textContent = "Disconnect";
+        if (s.gemini_mention) {
+          geminiMention.textContent = s.gemini_mention;
+          geminiTip.classList.add("visible");
+        } else {
+          geminiTip.classList.remove("visible");
+        }
       } else if (s.status === "starting") {
         headline.textContent = "Connecting…";
         urlLine.textContent = "Starting local cua-driver and Cloudflare Tunnel…";
         btnCopyUrl.disabled = true;
+        btnOpenGemini.disabled = true;
         btnToggle.textContent = "Cancel";
+        geminiTip.classList.remove("visible");
       } else if (s.status === "error") {
         headline.textContent = "Connection Error";
         urlLine.textContent = s.error || "Failed to start gateway or tunnel.";
         urlLine.classList.add("error-text");
         btnCopyUrl.disabled = true;
+        btnOpenGemini.disabled = true;
         btnToggle.textContent = "Reconnect";
+        geminiTip.classList.remove("visible");
       } else {
         headline.textContent = "Disconnected";
         urlLine.textContent = "Gateway and tunnel are stopped.";
         btnCopyUrl.disabled = true;
+        btnOpenGemini.disabled = true;
         btnToggle.textContent = "Connect";
+        geminiTip.classList.remove("visible");
       }
 
       document.getElementById("valClientId").textContent = s.client_id || "—";
@@ -497,8 +540,8 @@
       document.getElementById("btnPerms").classList.toggle("active", openPanel === "permissions");
       document.getElementById("btnSettings").classList.toggle("active", openPanel === "settings");
       if (window.pywebview && window.pywebview.api && window.pywebview.api.resize_window) {
-        const h = openPanel === "settings" ? 565 : openPanel === "permissions" ? 450 : 225;
-        window.pywebview.api.resize_window(520, h);
+        const h = openPanel === "settings" ? 600 : openPanel === "permissions" ? 485 : 265;
+        window.pywebview.api.resize_window(540, h);
       }
     }
 
@@ -538,9 +581,23 @@
       copyText(state.mcp_url, document.getElementById("btnCopyUrl"), "Copy MCP URL");
     }
 
+    function copyMention() {
+      copyText(state.gemini_mention, document.getElementById("btnCopyMention"), "Copy @name");
+    }
+
+    async function openInGemini() {
+      if (!state.gemini_setup_url) return;
+      try {
+        await api("/api/open-gemini", "POST");
+      } catch (_) {
+        window.open(state.gemini_setup_url, "_blank");
+      }
+    }
+
     function copyOAuthPair() {
       const block = [
         `MCP Server URL: ${state.mcp_url || "(not connected yet)"}`,
+        `Gemini @Mention: ${state.gemini_mention || "(not connected yet)"}`,
         `Client ID: ${state.client_id || ""}`,
         `Client Secret: ${state.client_secret || ""}`
       ].join("\n");

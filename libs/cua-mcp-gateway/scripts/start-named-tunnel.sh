@@ -115,13 +115,20 @@ CF_PID=$!
 echo "${CF_PID}" > "${CF_PID_FILE}"
 
 if [[ -n "${EFFECTIVE_PUBLIC}" ]]; then
+  MCP_URL="${EFFECTIVE_PUBLIC}/mcp"
+  SUBDOMAIN="$(echo "${EFFECTIVE_PUBLIC}" | sed -E 's|^https?://([^./]+).*|\1|')"
+  CONNECTOR_NAME="$(echo "${SUBDOMAIN}" | tr '-_' ' ' | awk '{for(i=1;i<=NF;i++){$i=toupper(substr($i,1,1)) substr($i,2)}}1')"
   echo ""
   echo "========================================================================"
   echo " READY FOR GEMINI APP CUSTOM CONNECTOR (Named Tunnel)"
   echo "========================================================================"
-  echo "  MCP Server URL : ${EFFECTIVE_PUBLIC}/mcp"
-  echo "  Client ID      : ${CLIENT_ID}"
-  echo "  Client Secret  : (see ${ENV_FILE} -> GATEWAY_OAUTH_CLIENT_SECRET)"
+  echo "  MCP Server URL  : ${MCP_URL}"
+  echo "  Gemini @Mention : @${CONNECTOR_NAME}"
+  echo "  Client ID       : ${CLIENT_ID}"
+  echo "  Client Secret   : (see ${ENV_FILE} -> GATEWAY_OAUTH_CLIENT_SECRET)"
+  echo "------------------------------------------------------------------------"
+  echo "  How to invoke in Gemini App / Web chat:"
+  echo "    @${CONNECTOR_NAME} list my open browser tabs and windows"
   echo "========================================================================"
 fi
 

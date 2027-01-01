@@ -80,13 +80,22 @@ try {
     Set-Content -Path $cfPidFile -Value $cfProc.Id -Encoding ASCII
 
     if ($effectivePublic) {
+        $mcpUrl = "$effectivePublic/mcp"
+        $hostFirst = ([Uri]$effectivePublic).Host.Split(".")[0]
+        $connectorName = (($hostFirst -split '[-_]+') | Where-Object { $_ } | ForEach-Object { $_.Substring(0,1).ToUpper() + $_.Substring(1) }) -join " "
+        $geminiAddUrl = "https://gemini.google.com/customize/connectors?mcp_url=" + [Uri]::EscapeDataString($mcpUrl)
         Write-Host ""
         Write-Host "========================================================================" -ForegroundColor Green
         Write-Host " READY FOR GEMINI APP CUSTOM CONNECTOR (Named Tunnel)" -ForegroundColor Green
         Write-Host "========================================================================" -ForegroundColor Green
-        Write-Host "  MCP Server URL : $effectivePublic/mcp" -ForegroundColor Yellow
-        Write-Host "  Client ID      : $($envMap['GATEWAY_OAUTH_CLIENT_ID'])"
-        Write-Host "  Client Secret  : (see $EnvFile -> GATEWAY_OAUTH_CLIENT_SECRET)"
+        Write-Host "  MCP Server URL  : $mcpUrl" -ForegroundColor Yellow
+        Write-Host "  Gemini @Mention : @$connectorName" -ForegroundColor Cyan
+        Write-Host "  Open in Gemini  : $geminiAddUrl"
+        Write-Host "  Client ID       : $($envMap['GATEWAY_OAUTH_CLIENT_ID'])"
+        Write-Host "  Client Secret   : (see $EnvFile -> GATEWAY_OAUTH_CLIENT_SECRET)"
+        Write-Host "------------------------------------------------------------------------" -ForegroundColor DarkGray
+        Write-Host "  How to invoke in Gemini App / Web chat:" -ForegroundColor White
+        Write-Host "    @$connectorName list my open browser tabs and windows" -ForegroundColor Cyan
         Write-Host "========================================================================" -ForegroundColor Green
     }
 

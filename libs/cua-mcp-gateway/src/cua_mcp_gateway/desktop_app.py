@@ -122,6 +122,15 @@ def create_ui_server_app(controller: DesktopGatewayController, ui_token: str) ->
             return JSONResponse({"error": "unauthorized"}, status_code=401)
         return JSONResponse(controller.rotate_secrets(), headers={"Cache-Control": "no-store"})
 
+    async def api_open_gemini(request: Request):
+        if not _authorized(request):
+            return JSONResponse({"error": "unauthorized"}, status_code=401)
+        url = controller.get_state().get("gemini_setup_url") or ""
+        if not url.startswith("https://gemini.google.com/"):
+            return JSONResponse({"error": "MCP URL is not ready yet"}, status_code=400)
+        webbrowser.open(url)
+        return JSONResponse({"opened": True, "url": url}, headers={"Cache-Control": "no-store"})
+
     return Starlette(
         routes=[
             Route("/", index, methods=["GET"]),
@@ -132,6 +141,7 @@ def create_ui_server_app(controller: DesktopGatewayController, ui_token: str) ->
             Route("/api/permissions", api_permissions, methods=["POST"]),
             Route("/api/settings", api_settings, methods=["POST"]),
             Route("/api/rotate-secrets", api_rotate_secrets, methods=["POST"]),
+            Route("/api/open-gemini", api_open_gemini, methods=["POST"]),
         ]
     )
 
@@ -212,9 +222,9 @@ def main(argv: list[str] | None = None) -> int:
             win = webview.create_window(
                 "Cua MCP Gateway",
                 ui_url,
-                width=520,
-                height=225,
-                min_size=(460, 210),
+                width=540,
+                height=265,
+                min_size=(480, 240),
                 resizable=True,
                 js_api=js_api,
             )

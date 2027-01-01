@@ -13,6 +13,7 @@ import threading
 import time
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote, urlparse
 
 import httpx
 import uvicorn
@@ -27,6 +28,29 @@ from .config import (
 )
 
 _TRYCLOUDFLARE_RE = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
+
+
+def derive_gemini_connector_info(mcp_url: str) -> dict[str, str]:
+    """Derive Gemini's auto-generated connector display name, @mention, and pre-filled setup link.
+
+    Gemini Custom Connectors derive the default app name from the first DNS label of the
+    MCP server URL (e.g. `she-thriller-mime-before.trycloudflare.com` -> `She Thriller Mime Before`).
+    """
+    if not mcp_url:
+        return {
+            "gemini_connector_name": "",
+            "gemini_mention": "",
+            "gemini_setup_url": "",
+        }
+    host = (urlparse(mcp_url).hostname or "").strip()
+    first_label = host.split(".", 1)[0] if host else ""
+    words = [w for w in re.split(r"[-_]+", first_label) if w]
+    display_name = " ".join(w.capitalize() for w in words) if words else host
+    return {
+        "gemini_connector_name": display_name,
+        "gemini_mention": f"@{display_name}" if display_name else "",
+        "gemini_setup_url": f"https://gemini.google.com/customize/connectors?mcp_url={quote(mcp_url, safe='')}",
+    }
 
 
 def _read_env_map(env_path: Path) -> dict[str, str]:
@@ -119,6 +143,7 @@ class DesktopGatewayController:
             mcp_url = f"{public_origin}/mcp" if public_origin else ""
             display_host = public_origin.replace("https://", "").replace("http://", "") if public_origin else ""
             local_url = f"http://{cfg.host}:{cfg.port}/mcp"
+            gemini_info = derive_gemini_connector_info(mcp_url)
 
             return {
                 "status": self._status,
@@ -126,6 +151,9 @@ class DesktopGatewayController:
                 "mcp_url": mcp_url,
                 "public_origin": public_origin,
                 "display_host": display_host,
+                "gemini_connector_name": gemini_info["gemini_connector_name"],
+                "gemini_mention": gemini_info["gemini_mention"],
+                "gemini_setup_url": gemini_info["gemini_setup_url"],
                 "local_url": local_url,
                 "port": cfg.port,
                 "mode": cfg.mode,

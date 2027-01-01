@@ -430,3 +430,17 @@ def test_windowed_none_stdio_does_not_crash_uvicorn_or_audit(tmp_path: Path, mon
     cfg.load()
 
 
+def test_derive_gemini_connector_info():
+    from cua_mcp_gateway.desktop_controller import derive_gemini_connector_info
+
+    quick = derive_gemini_connector_info("https://she-thriller-mime-before.trycloudflare.com/mcp")
+    assert quick["gemini_connector_name"] == "She Thriller Mime Before"
+    assert quick["gemini_mention"] == "@She Thriller Mime Before"
+    assert quick["gemini_setup_url"].startswith("https://gemini.google.com/customize/connectors?mcp_url=")
+
+    named = derive_gemini_connector_info("https://cua-mcp.example.com/mcp")
+    assert named["gemini_connector_name"] == "Cua Mcp"
+    assert named["gemini_mention"] == "@Cua Mcp"
+
+
+

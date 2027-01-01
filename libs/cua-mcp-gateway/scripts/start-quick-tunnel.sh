@@ -125,16 +125,21 @@ done
 if [[ -z "${TUNNEL_URL}" ]]; then
   echo "WARNING: Could not parse Quick Tunnel URL yet. Check ${CF_LOG}" >&2
 else
+  MCP_URL="${TUNNEL_URL}/mcp"
+  SUBDOMAIN="$(echo "${TUNNEL_URL}" | sed -E 's|^https?://([^./]+).*|\1|')"
+  CONNECTOR_NAME="$(echo "${SUBDOMAIN}" | tr '-_' ' ' | awk '{for(i=1;i<=NF;i++){$i=toupper(substr($i,1,1)) substr($i,2)}}1')"
   echo ""
   echo "========================================================================"
   echo " READY FOR GEMINI APP CUSTOM CONNECTOR (Quick Tunnel)"
   echo "========================================================================"
-  echo "  MCP Server URL : ${TUNNEL_URL}/mcp"
-  echo "  OAuth Auth URL : ${TUNNEL_URL}/oauth/authorize"
-  echo "  OAuth Token URL: ${TUNNEL_URL}/oauth/token"
-  echo "  Client ID      : ${CLIENT_ID}"
-  echo "  Client Secret  : (see ${ENV_FILE} -> GATEWAY_OAUTH_CLIENT_SECRET)"
-  echo "  Active Mode    : ${EFFECTIVE_MODE}"
+  echo "  MCP Server URL  : ${MCP_URL}"
+  echo "  Gemini @Mention : @${CONNECTOR_NAME}"
+  echo "  Client ID       : ${CLIENT_ID}"
+  echo "  Client Secret   : (see ${ENV_FILE} -> GATEWAY_OAUTH_CLIENT_SECRET)"
+  echo "  Active Mode     : ${EFFECTIVE_MODE}"
+  echo "------------------------------------------------------------------------"
+  echo "  How to invoke in Gemini App / Web chat:"
+  echo "    @${CONNECTOR_NAME} list my open browser tabs and windows"
   echo "========================================================================"
   echo "Press Ctrl+C to stop & revoke all sessions (or run ./scripts/stop-gateway.sh)."
 fi

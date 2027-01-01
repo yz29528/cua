@@ -109,16 +109,23 @@ try {
     if (-not $tunnelUrl) {
         Write-Warning "Could not parse Quick Tunnel URL yet. Check $cfLogErr"
     } else {
+        $mcpUrl = "$tunnelUrl/mcp"
+        $hostFirst = ([Uri]$tunnelUrl).Host.Split(".")[0]
+        $connectorName = (($hostFirst -split '[-_]+') | Where-Object { $_ } | ForEach-Object { $_.Substring(0,1).ToUpper() + $_.Substring(1) }) -join " "
+        $geminiAddUrl = "https://gemini.google.com/customize/connectors?mcp_url=" + [Uri]::EscapeDataString($mcpUrl)
         Write-Host ""
         Write-Host "========================================================================" -ForegroundColor Green
         Write-Host " READY FOR GEMINI APP CUSTOM CONNECTOR (Quick Tunnel)" -ForegroundColor Green
         Write-Host "========================================================================" -ForegroundColor Green
-        Write-Host "  MCP Server URL : $tunnelUrl/mcp" -ForegroundColor Yellow
-        Write-Host "  OAuth Auth URL : $tunnelUrl/oauth/authorize"
-        Write-Host "  OAuth Token URL: $tunnelUrl/oauth/token"
-        Write-Host "  Client ID      : $($envMap['GATEWAY_OAUTH_CLIENT_ID'])"
-        Write-Host "  Client Secret  : (see $EnvFile -> GATEWAY_OAUTH_CLIENT_SECRET)"
-        Write-Host "  Active Mode    : $effectiveMode"
+        Write-Host "  MCP Server URL  : $mcpUrl" -ForegroundColor Yellow
+        Write-Host "  Gemini @Mention : @$connectorName" -ForegroundColor Cyan
+        Write-Host "  Open in Gemini  : $geminiAddUrl"
+        Write-Host "  Client ID       : $($envMap['GATEWAY_OAUTH_CLIENT_ID'])"
+        Write-Host "  Client Secret   : (see $EnvFile -> GATEWAY_OAUTH_CLIENT_SECRET)"
+        Write-Host "  Active Mode     : $effectiveMode"
+        Write-Host "------------------------------------------------------------------------" -ForegroundColor DarkGray
+        Write-Host "  How to invoke in Gemini App / Web chat:" -ForegroundColor White
+        Write-Host "    @$connectorName list my open browser tabs and windows" -ForegroundColor Cyan
         Write-Host "========================================================================" -ForegroundColor Green
         Write-Host "Press Ctrl+C to stop & revoke all sessions (or run .\scripts\Stop-Gateway.ps1)." -ForegroundColor Cyan
     }
